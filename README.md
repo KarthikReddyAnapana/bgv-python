@@ -52,8 +52,10 @@ Development mode creates two demo accounts on an empty database:
 These credentials are for local development only. They are never seeded in production.
 
 IF YOU ARE CHECKING OUT THE ONLINE VERSION AND WANT TO TRY OUT: 
-EMAIL: karthikreddyanapana@gmail.com
-password: Kar@1234567890
+EMAIL: admin@demo.com
+password: Password123!
+
+i AM THE BOOTSTRAP OWNER AND USER.
 
 You can check the functionality having the most superior access of super admin through these credentials
 
