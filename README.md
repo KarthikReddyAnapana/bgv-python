@@ -51,6 +51,14 @@ Development mode creates two demo accounts on an empty database:
 
 These credentials are for local development only. They are never seeded in production.
 
+IF YOU ARE CHECKING OUT THE ONLINE VERSION AND WANT TO TRY OUT: 
+EMAIL: karthikreddyanapana@gmail.com
+password: Kar@1234567890
+
+You can check the functionality having the most superior access of super admin through these credentials
+
+Note: this is not a security concern in any ways, because this is just a demo intended to be used and tested simulating real life.
+
 ### Frontend
 
 From `frontend/`:
