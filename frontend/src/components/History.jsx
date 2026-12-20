@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { bgvService } from '../services/bgvService';
+import { logoutSession } from '../services/session';
 import ThemeToggleButton from './ThemeToggleButton';
 
 export default function History() {
@@ -49,9 +50,7 @@ export default function History() {
   };
 
   const handleLogout = () => {
-    window.localStorage.removeItem('bgvUserRole');
-    window.localStorage.removeItem('bgvUserPs');
-    window.location.hash = '#/login';
+    logoutSession();
   };
 
   const parseTimestamp = (value) => {
@@ -132,13 +131,11 @@ export default function History() {
   const statusLabelForUi = (status) => {
     if (!status) return '';
     const map = {
-      // Backend enum values
       PENDING: 'BGV to be Initiated',
       APPROVED: 'BGV Initiated',
       ON_HOLD: 'BGV Stopped',
       REJECTED: 'BGV Cannot Be Initiated',
 
-      // Dummy / legacy values
       Pending: 'BGV to be Initiated',
       Approved: 'BGV Initiated',
       'On Hold': 'BGV Stopped',
@@ -148,7 +145,7 @@ export default function History() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--page-bg)', padding: '40px 20px' }}>
+    <div style={{ background: 'var(--page-bg)', padding: '40px 20px' }}>
       <ThemeToggleButton />
       <div style={{ 
         background: 'var(--card-bg)',

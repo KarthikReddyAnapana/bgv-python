@@ -11,6 +11,10 @@ npm-debug.log*
 # Node.js
 node_modules/
 dist/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
 
 # Java / Maven
 target/
@@ -18,7 +22,11 @@ target/
 # Environment / secrets
 .env
 .env.*
+!.env.example
 
 # Local runtime
 uploads/
 data/
+*.sqlite
+*.sqlite3
+*.db

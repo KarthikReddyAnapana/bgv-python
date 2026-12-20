@@ -2,6 +2,7 @@
 import '../styles/form.css';
 import '../styles/admin-table.css';
 import { bgvService } from '../services/bgvService';
+import { logoutSession } from '../services/session';
 import HistoryModal from './HistoryModal';
 import ThemeToggleButton from './ThemeToggleButton';
 
@@ -232,21 +233,12 @@ export default function AdminForm() {
     setStatusModalErrors({});
     
     try {
-      // Each selection is a separate API update, not an all-or-nothing transaction.
-      const promises = Array.from(selectedCheckboxes).map(async (id) => {
-        const req = allRequests.find(r => r.id === id);
-        if (!req) return;
-        
-        const payload = {
-          ...req,
-          status: statusModalStatus,
-          commentsFromPmo: appendComment(req.commentsFromPmo, modalComment),
-          bgvStoppedReason: statusModalStatus === 'ON_HOLD' ? modalReason : ''
-        };
-        return await bgvService.updateRequest(id, payload);
+      await bgvService.bulkUpdateStatus({
+        requestIds: Array.from(selectedCheckboxes),
+        status: statusModalStatus,
+        comment: modalComment,
+        stoppedReason: statusModalStatus === 'ON_HOLD' ? modalReason : null
       });
-      
-      await Promise.all(promises);
       setMessage({ type: 'success', text: `Updated ${selectedCheckboxes.size} request(s) successfully` });
       setSelectedCheckboxes(new Set());
       setStatusModalStatus('');
@@ -468,7 +460,6 @@ export default function AdminForm() {
         const priorityA = a.priority === 'HIGH' ? 1 : 0;
         const priorityB = b.priority === 'HIGH' ? 1 : 0;
         if (priorityA !== priorityB) return priorityA - priorityB;
-        // Secondary sort by timestamp desc
         const dateA = parseUpdatedAt(a) || parseRequestDate(a) || new Date(0);
         const dateB = parseUpdatedAt(b) || parseRequestDate(b) || new Date(0);
         return dateB.getTime() - dateA.getTime();
@@ -634,13 +625,11 @@ export default function AdminForm() {
   };
 
   const handleLogout = () => {
-    window.localStorage.removeItem('bgvUserRole');
-    window.localStorage.removeItem('bgvUserPs');
-    window.location.hash = '#/login';
+    logoutSession();
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--page-bg)', padding: '40px 20px' }}>
+    <div style={{ background: 'var(--page-bg)', padding: '40px 20px' }}>
       <ThemeToggleButton />
       <div className="admin-wrapper admin-compact-view">
         <div style={{ marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'center' }}>
@@ -651,6 +640,9 @@ export default function AdminForm() {
             style={headerNavButtonStyle}
           >
             Logout
+          </button>
+          <button type="button" className="btn-secondary" onClick={() => { window.location.hash = '#/users'; }} style={headerNavButtonStyle}>
+            User management
           </button>
         </div>
         <h2 className="form-title">BGV Request Management - Admin Dashboard</h2>

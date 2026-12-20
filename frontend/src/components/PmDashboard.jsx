@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import '../styles/form.css';
 import '../styles/admin-table.css';
 import { bgvService } from '../services/bgvService';
+import { getSessionUser, logoutSession } from '../services/session';
 import HistoryModal from './HistoryModal';
 import ThemeToggleButton from './ThemeToggleButton';
 
@@ -16,7 +17,7 @@ export default function PmDashboard() {
   const [historySearchType, setHistorySearchType] = useState('resourcePsNo');
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [detailsRequest, setDetailsRequest] = useState(null);
-  const sessionPsNumber = (window.localStorage.getItem('bgvUserPs') || '').trim();
+  const sessionPsNumber = String(getSessionUser()?.psNumber || '').trim();
 
   useEffect(() => {
     fetchMyRequests();
@@ -144,9 +145,7 @@ export default function PmDashboard() {
   const parseUpdatedAt = (request) => parseDateValue(request?.updatedAt);
 
   const handleLogout = () => {
-    window.localStorage.removeItem('bgvUserRole');
-    window.localStorage.removeItem('bgvUserPs');
-    window.location.hash = '#/login';
+    logoutSession();
   };
 
   const filteredRequests = requests.filter(req => {
@@ -170,7 +169,7 @@ export default function PmDashboard() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--page-bg)', padding: '40px 20px' }}>
+    <div style={{ background: 'var(--page-bg)', padding: '40px 20px' }}>
       <ThemeToggleButton />
       <div className="admin-wrapper">
         <div style={{ marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'center' }}>

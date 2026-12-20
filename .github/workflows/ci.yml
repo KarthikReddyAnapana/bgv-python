@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m alembic upgrade head
+        env:
+          APP_ENV: development
+          DATABASE_URL: sqlite:///./test-ci.sqlite
+      - run: python -m pytest
+        env:
+          APP_ENV: development
+          DATABASE_URL: sqlite:///./test-ci.sqlite
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bgv_test
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: bgv_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bgv_test -d bgv_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m pytest tests/test_postgres.py
+        env:
+          PG_TEST_DATABASE_URL: postgresql://bgv_test:local_ci_only@127.0.0.1:5432/bgv_test

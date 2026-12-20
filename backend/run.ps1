@@ -16,6 +16,11 @@ if ($LASTEXITCODE -ne 0) {
 # Resolve .env and the relative SQLite data path from backend, regardless of the caller's folder.
 Push-Location $PSScriptRoot
 try {
+    New-Item -ItemType Directory -Force -Path (Join-Path $PSScriptRoot 'data') | Out-Null
+    & $python -m alembic upgrade head
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
     & $python -m uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
 } finally {
     Pop-Location

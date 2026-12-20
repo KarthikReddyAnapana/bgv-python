@@ -84,14 +84,28 @@ body {
 }
 
 #root {
+  display: flex;
+  flex-direction: column;
+  height: auto;
   min-height: 100vh;
 }
 
+#root > :not(.site-footer) {
+  flex: 1 0 auto;
+}
+
 .app-shell {
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
   background: var(--page-bg);
+}
+
+.site-footer {
+  padding: 18px 20px;
+  background: var(--page-bg);
+  color: var(--text-color);
+  text-align: center;
+  font-size: 0.875rem;
 }
 
 .container {

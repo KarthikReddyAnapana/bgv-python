@@ -8,5 +8,6 @@ import './styles/ltimindtree.css'
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
+    <footer className="site-footer">Developed by Anapana Karthik Reddy</footer>
   </React.StrictMode>,
 )

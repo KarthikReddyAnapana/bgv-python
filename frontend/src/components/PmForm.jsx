@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import '../styles/form.css';
 import { bgvService } from '../services/bgvService';
+import { getSessionUser, logoutSession } from '../services/session';
 import ThemeToggleButton from './ThemeToggleButton';
 
 export default function PmForm({ onRequestSubmitted }) {
+  const sessionPsNumber = getSessionUser()?.psNumber || '';
   const [formData, setFormData] = useState({
-    psNumber: '',
+    psNumber: sessionPsNumber,
     requestedByName: '',
     rrNumber: '',
     employeeType: '',
@@ -69,13 +71,7 @@ export default function PmForm({ onRequestSubmitted }) {
   }, []);
 
   useEffect(() => {
-    const storedPs = window.localStorage.getItem('bgvUserPs') || '';
-    if (storedPs) {
-      setFormData(prev => ({
-        ...prev,
-        psNumber: storedPs
-      }));
-    }
+    setFormData(prev => ({ ...prev, psNumber: sessionPsNumber }));
   }, []);
 
   const handleInputChange = (e) => {
@@ -231,25 +227,17 @@ export default function PmForm({ onRequestSubmitted }) {
   };
 
   const handleLogout = () => {
-    window.localStorage.removeItem('bgvUserRole');
-    window.localStorage.removeItem('bgvUserPs');
-    window.location.hash = '#/login';
+    logoutSession();
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log('Form submission started');
-    console.log('onboardingType:', formData.onboardingType);
-
     const validation = validateForm();
-    console.log('Validation result:', validation);
     
     if (!validation.isValid) {
       // Get all error messages and display them
       const errorMessages = Object.values(validation.errors).filter(msg => msg);
-      
-      console.log('Validation failed:', errorMessages);
       setSubmitErrorText(errorMessages.length > 0 ? errorMessages.join('. ') : 'Please fill all required fields');
       setShowSubmitErrorModal(true);
       return;
@@ -279,13 +267,11 @@ export default function PmForm({ onRequestSubmitted }) {
         candidateId: formData.employeeType === 'YET_TO_JOIN' ? (formData.candidateId?.trim() || null) : null,
         // Set resourcePsNo only for LTIM_ASSOCIATES, otherwise null
         resourcePsNo: formData.employeeType === 'LTIM_ASSOCIATES' ? (formData.resourcePsNo?.trim() || null) : null,
-        psNumber: String(formData.psNumber),
+        psNumber: String(sessionPsNumber),
         bgvInitiatedBy: formData.bgvInitiatedBy || formData.requestedByName || 'N/A',
         onboardingType: formData.onboardingType || 'REGULAR_REQUEST',
         requestSubmittedOn: formData.requestSubmittedOn
       };
-
-      console.log('Submitting payload:', payload);
 
       await bgvService.createRequest(payload);
       setMessage({ type: 'success', text: 'BGV Request submitted successfully!' });
@@ -293,9 +279,8 @@ export default function PmForm({ onRequestSubmitted }) {
       setShowPostSubmitModal(true);
 
       // Reset form
-      const storedPs = window.localStorage.getItem('bgvUserPs') || '';
       setFormData({
-        psNumber: storedPs,
+        psNumber: sessionPsNumber,
         requestedByName: '',
         rrNumber: '',
         employeeType: '',
@@ -328,9 +313,8 @@ export default function PmForm({ onRequestSubmitted }) {
   };
 
   const handleReset = () => {
-    const storedPs = window.localStorage.getItem('bgvUserPs') || '';
     setFormData({
-      psNumber: storedPs,
+      psNumber: sessionPsNumber,
       requestedByName: '',
       rrNumber: '',
       employeeType: '',
@@ -352,7 +336,7 @@ export default function PmForm({ onRequestSubmitted }) {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--page-bg)', padding: '40px 20px' }}>
+    <div style={{ background: 'var(--page-bg)', padding: '40px 20px' }}>
       <ThemeToggleButton />
       <div className="form-wrapper">
         <div style={{ marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'center' }}>

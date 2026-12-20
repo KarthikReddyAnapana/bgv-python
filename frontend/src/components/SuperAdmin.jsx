@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import '../styles/form.css';
 import '../styles/admin-table.css';
 import { bgvService } from '../services/bgvService';
+import { logoutSession } from '../services/session';
 import HistoryModal from './HistoryModal';
 import ThemeToggleButton from './ThemeToggleButton';
 
@@ -85,9 +86,7 @@ export default function SuperAdmin() {
   };
 
   const handleLogout = () => {
-    window.localStorage.removeItem('bgvUserRole');
-    window.localStorage.removeItem('bgvUserPs');
-    window.location.hash = '#/login';
+    logoutSession();
   };
 
   const fetchRequests = async () => {
@@ -213,7 +212,7 @@ export default function SuperAdmin() {
   ].filter(item => item.value > 0);
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--page-bg)', padding: '40px 20px' }}>
+    <div style={{ background: 'var(--page-bg)', padding: '40px 20px' }}>
       <ThemeToggleButton />
       <div className="admin-wrapper">
         <div style={{ marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'center' }}>
@@ -229,6 +228,14 @@ export default function SuperAdmin() {
             }}
           >
             Logout
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => { window.location.hash = '#/users'; }}
+            style={{ padding: '10px 20px', borderRadius: '8px', fontWeight: 600 }}
+          >
+            User management
           </button>
         </div>
         <h2 className="form-title">Super Admin Dashboard</h2>
