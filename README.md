@@ -1,5 +1,7 @@
 # BGV Request Management System
 
+DEPLOYED URL ::::::::::::                         https://bgv-python-frontend-beryl.vercel.app/
+
 A full-stack background-verification request tracker with PM, PMO Admin, and Super Admin workflows.
 
 **Deployment scope:** the hosted configuration below is for a portfolio demo using
