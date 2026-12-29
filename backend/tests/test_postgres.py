@@ -52,7 +52,21 @@ def test_postgres_migration_bootstrap_and_account_provisioning():
     script = textwrap.dedent(
         """
         from fastapi.testclient import TestClient
+        from app.config import settings
         from app.main import app
+
+        class TestRedis:
+            def __init__(self):
+                self.count = 0
+
+            def eval(self, script, number_of_keys, key, window_seconds):
+                self.count += 1
+                return self.count, window_seconds
+
+        test_redis = TestRedis()
+        settings.redis_url = "redis://test.invalid"
+        import app.main as main
+        main._get_redis_client = lambda _: test_redis
 
         with TestClient(app) as client:
             login = client.post("/api/auth/login", json={

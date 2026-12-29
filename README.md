@@ -6,8 +6,9 @@ A full-stack background-verification request tracker with PM, PMO Admin, and Sup
 
 **Deployment scope:** the hosted configuration below is for a portfolio demo using
 synthetic data only. It is not approved for real background-verification data:
-login rate limiting, MFA/SSO, password reset, and an independent security and
-privacy review are still required.
+MFA/SSO, password reset, and an independent security and privacy review are
+still required. Login attempts are limited per normalized email using Render
+Key Value; there is no IP-based limit.
 
 ## Stack
 
@@ -72,6 +73,13 @@ npm run dev
 
 Open `http://localhost:5173`. Vite proxies `/api` requests to the local backend.
 
+The backend requires a reachable Redis-compatible service for login. Set
+`REDIS_URL` privately in the backend environment; local login also fails closed
+with HTTP 503 when it is missing or Redis is unavailable. The default policy is
+10 attempts per normalized email in a fixed 15-minute window. Override it with
+`LOGIN_RATE_LIMIT` and `LOGIN_RATE_WINDOW_SECONDS`. The counter is shared across
+backend instances and applies equally to existing and nonexistent emails.
+
 ## Account provisioning
 
 There is no public registration. Sign in as a PMO Admin or Super Admin, then open **User management** to create PM, PMO Admin, or Super Admin accounts. PM accounts require a unique numeric PS Number. PMO Admins can create PM accounts in their organization; only Super Admins can provision admin accounts.
@@ -111,6 +119,8 @@ GitHub, frontend environment variables, screenshots, or chat messages.
    and select the root `render.yaml`. This creates a single free Python web
    service, `bgv-api`. Render asks for:
    - `DATABASE_URL`: the complete Neon connection string, including TLS options.
+   - `REDIS_URL`: the private connection URL for a Render Key Value instance
+     (create it using the instructions below).
    - `CORS_ORIGINS`: the exact Vercel frontend origin, such as
      `https://your-project.vercel.app`, without a trailing slash. If you do not
      yet know it, enter a temporary HTTPS origin and replace it after step 3.
@@ -143,6 +153,31 @@ GitHub, frontend environment variables, screenshots, or chat messages.
    errors and Render logs if login fails; cold starts on free services can
    cause delays.
 
+### Render Key Value for login rate limiting
+
+1. In the same Render workspace and region as the backend, create **New →
+   Key Value → Free**. Use the private/internal connection URL where Render
+   offers it.
+2. On the backend web service only, add `REDIS_URL` using that connection URL
+   as a secret environment variable. Do not put it in the frontend, source
+   control, logs, or chat. Configure `LOGIN_RATE_LIMIT` and
+   `LOGIN_RATE_WINDOW_SECONDS` only if changing the defaults (10 and 900).
+3. Configure and verify this in staging first, using a dedicated synthetic
+   test account. Confirm that incorrect credentials still return 401, that the
+   next attempt after the configured limit returns 429 with `Retry-After`, and
+   that login becomes available after the window expires. Then deploy the same
+   configuration to production and verify with a dedicated test account.
+4. Monitor backend logs for the generic rate-limiter unavailable or
+   not-configured errors. Since login fails closed when Redis is unavailable,
+   an outage can block all login attempts. If that happens, roll back the
+   application change or restore a healthy Key Value service; do not remove the
+   limiter by silently disabling it.
+
+Render's Free Key Value can lose its counters on restart and may be unavailable
+during maintenance. The limit is per normalized email only; trusted proxy/IP
+handling was not verified, so no IP-based limit is implemented. This is a demo
+improvement, not a production-grade security guarantee.
+
 The Blueprint uses a native Python runtime, so Docker is not required on
 Render. Its startup migration is suitable only for this single-instance demo:
 do not run concurrent migrations or scale the service with that start command.
@@ -153,10 +188,11 @@ traffic; Neon TLS protects the database connection.
 
 Configure and test backups/restores according to your Neon plan, including its
 actual retention and recovery limits; do not assume any plan provides a
-particular backup schedule. Before using real personal data, also add reliable
-login rate limiting, MFA/SSO, a secure password reset workflow, appropriate
-session management and retention/access policies, and complete an independent
-security/privacy review. This demo currently has none of those guarantees.
+particular backup schedule. Before using real personal data, also add robust
+distributed and IP-aware login protections, MFA/SSO, a secure password reset
+workflow, appropriate session management and retention/access policies, and
+complete an independent security/privacy review. This demo currently lacks
+those guarantees.
 
 ## Docker Compose demo deployment
 

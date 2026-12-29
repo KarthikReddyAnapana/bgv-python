@@ -67,9 +67,16 @@ export default function App() {
       setLoginPassword('');
       window.location.hash = routeForRole(user.role);
     } catch (error) {
-      setLoginError(error.response?.status === 401
-        ? 'Email or password is incorrect.'
-        : 'Could not sign in. Check that the backend is available and try again.');
+      const status = error.response?.status;
+      if (status === 401) {
+        setLoginError('Email or password is incorrect.');
+      } else if (status === 429) {
+        setLoginError(error.response?.data?.message || 'Too many login attempts. Please try again later.');
+      } else if (status === 503) {
+        setLoginError(error.response?.data?.message || 'Login is temporarily unavailable. Please try again later.');
+      } else {
+        setLoginError('Could not sign in. Check that the backend is available and try again.');
+      }
     }
   };
 

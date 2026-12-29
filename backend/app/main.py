@@ -1,9 +1,9 @@
-# Imports logging for use in this module.
+import hashlib
+import hmac
 import logging
-# Imports time for use in this module.
 import time
-# Imports asynccontextmanager from contextlib.
 from contextlib import asynccontextmanager
+from functools import lru_cache
 from datetime import datetime, timezone
 # Imports Optional from typing.
 from typing import Optional
@@ -19,6 +19,8 @@ from fastapi.responses import JSONResponse
 # Imports to_camel from pydantic.alias_generators.
 from pydantic.alias_generators import to_camel
 # Imports func from sqlalchemy.
+from redis import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import func
 # Imports IntegrityError from sqlalchemy.exc.
 from sqlalchemy.exc import IntegrityError
@@ -47,6 +49,48 @@ logger = logging.getLogger(__name__)
 ADMIN_ROLES = ("PMO_ADMIN", "SUPER_ADMIN")
 # Stores ('PM', 'PMO_ADMIN', 'SUPER_ADMIN') in ALL_ROLES.
 ALL_ROLES = ("PM", "PMO_ADMIN", "SUPER_ADMIN")
+LOGIN_RATE_LIMIT_SCRIPT = """
+local count = redis.call("INCR", KEYS[1])
+if count == 1 then
+    redis.call("EXPIRE", KEYS[1], ARGV[1])
+end
+return {count, redis.call("TTL", KEYS[1])}
+"""
+
+
+@lru_cache(maxsize=4)
+def _get_redis_client(redis_url: str) -> Redis:
+    return Redis.from_url(
+        redis_url,
+        socket_connect_timeout=2,
+        socket_timeout=2,
+        health_check_interval=30,
+    )
+
+
+def _consume_login_attempt(email: str) -> tuple[int, int]:
+    redis_url = settings.redis_url
+    if not redis_url or not redis_url.strip():
+        logger.error("Login rate limiter is not configured")
+        raise ApiError(503, "Login protection is not configured. Please contact the service administrator.")
+
+    email_digest = hmac.new(
+        settings.jwt_secret.encode("utf-8"),
+        email.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    key = f"auth:login:email:{email_digest}"
+    try:
+        count, ttl = _get_redis_client(redis_url).eval(
+            LOGIN_RATE_LIMIT_SCRIPT,
+            1,
+            key,
+            settings.login_rate_window_seconds,
+        )
+    except (RedisError, ValueError):
+        logger.error("Login rate limiter is unavailable")
+        raise ApiError(503, "Login protection is temporarily unavailable. Please try again later.")
+    return int(count), max(int(ttl), 1)
 
 
 @asynccontextmanager
@@ -238,8 +282,21 @@ def _paged(session: Session, statement, count_statement, offset: int, limit: int
 @app.post("/api/auth/login")
 # Defines the login function; arguments: body, session.
 def login(body: LoginRequest, session: Session = Depends(get_session)):
-    # Stores session.exec(select(User).where(func.lower(User.email) == body.email.lower())).first() in user.
-    user = session.exec(select(User).where(func.lower(User.email) == body.email.lower())).first()
+    normalized_email = body.email.strip().lower()
+    attempt_count, retry_after = _consume_login_attempt(normalized_email)
+    if attempt_count > settings.login_rate_limit:
+        return JSONResponse(
+            status_code=429,
+            content={
+                "success": False,
+                "message": f"Too many login attempts. Please try again in {retry_after} seconds.",
+                "timestamp": _now_iso(),
+            },
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    # Stores session.exec(select(User).where(func.lower(User.email) == normalized_email)).first() in user.
+    user = session.exec(select(User).where(func.lower(User.email) == normalized_email)).first()
     # Checks the condition user is None or not user.enabled or (not verify_password(body.password, user.password_hash)).
     if user is None or not user.enabled or not verify_password(body.password, user.password_hash):
         # Raises ApiError(401, 'Invalid email or password').

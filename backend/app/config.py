@@ -1,5 +1,5 @@
 # Imports field_validator, model_validator from pydantic.
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 # Imports BaseSettings, SettingsConfigDict from pydantic_settings.
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://localhost:5174,http://localhost:5175"
     # Sets typed value 'sqlite:///./data/bgverificationdb.sqlite' on database_url.
     database_url: str = "sqlite:///./data/bgverificationdb.sqlite"
+    redis_url: str | None = None
+    login_rate_limit: int = Field(default=10, gt=0)
+    login_rate_window_seconds: int = Field(default=900, gt=0)
     # Sets typed value None on bootstrap_admin_email.
     bootstrap_admin_email: str | None = None
     # Sets typed value None on bootstrap_admin_password.
